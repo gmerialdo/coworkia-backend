@@ -1,0 +1,95 @@
+package fr.coworkia.api.service;
+
+import fr.coworkia.api.entity.*;
+import fr.coworkia.api.exception.BookingConflictException;
+import fr.coworkia.api.repository.*;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.LocalDate;
+
+@Service
+public class BookingService {
+
+    private final BookingRepository bookingRepository;
+    private final UserRepository userRepository;
+    private final UserSiteRepository userSiteRepository;
+    private final WorkspaceRepository workspaceRepository;
+
+    public BookingService(
+        BookingRepository bookingRepository,
+        UserRepository userRepository,
+        UserSiteRepository userSiteRepository,
+        WorkspaceRepository workspaceRepository
+    ) {
+        this.bookingRepository = bookingRepository;
+        this.userRepository = userRepository;
+        this.userSiteRepository = userSiteRepository;
+        this.workspaceRepository = workspaceRepository;
+    }
+
+    @Transactional
+    public Booking createBooking(
+        String username,
+        Long siteId,
+        Long workspaceId,
+        LocalDate startDate,
+        Slot slot
+    ) {
+        // vérification des données
+        if (startDate == null || slot == null) {
+            throw new IllegalArgumentException("La date et le créneau sont obligatoires.");
+        }
+        if (startDate.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("La date de réservation ne peut pas être passée.");
+        }
+
+        // récupération de l'utilisateur
+        User user = userRepository.findByUsername(username)
+            .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable."));
+
+        // vérification du site
+        UserSite userSite = userSiteRepository
+            .findByUserUsernameAndSiteId(username, siteId)
+            .orElseThrow(() ->  new AccessDeniedException("Vous n'êtes pas rattaché à ce site."));
+
+        // vérification du rôle
+        if (!"ROLE_USER".equals(userSite.getRole().getName())) {
+            throw new AccessDeniedException("Seuls les utilisateurs peuvent effectuer une réservation.");
+        }
+
+        // vérification de l'espace
+        Workspace workspace = workspaceRepository.findById(workspaceId)
+            .orElseThrow(() -> new EntityNotFoundException("Espace introuvable."));
+
+        // vérification de l'appartenance de l'espace au site
+        if (!workspace.getZone().getSite().getId().equals(siteId)) {
+            throw new IllegalArgumentException("Cet espace n'appartient pas au site demandé.");
+        }
+
+        // vérification de la disponibilité
+        boolean alreadyBooked =
+            bookingRepository.existsByWorkspaceIdAndStartDateAndSlot(
+                workspaceId,
+                startDate,
+                slot
+            );
+        if (alreadyBooked) {
+            throw new BookingConflictException("Cet espace est déjà réservé sur ce créneau.");
+        }
+
+        // création de la réservation
+        Booking booking = new Booking();
+        booking.setUser(user);
+        booking.setWorkspace(workspace);
+        booking.setStartDate(startDate);
+        booking.setSlot(slot);
+        try {
+            return bookingRepository.saveAndFlush(booking);
+        } catch (DataIntegrityViolationException exception) {
+            throw new BookingConflictException("Cet espace vient d'être réservé par un autre utilisateur.");
+        }
+    }
+}
