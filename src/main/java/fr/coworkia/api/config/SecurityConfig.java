@@ -49,11 +49,6 @@ public class SecurityConfig {
             )
             // configuration des autorisations HTTP
             .authorizeHttpRequests(auth-> auth
-                // A SUPPRIMER, POUR TESTS
-                .requestMatchers("/api/test/token/**").permitAll()
-                .requestMatchers("/api/test/public").permitAll()
-                .requestMatchers("/api/test/manager").hasRole("MANAGER")
-                .requestMatchers("/api/test/user").hasAnyRole("USER", "MANAGER")
                 // endpoints accessibles sans authentification
                 .requestMatchers("/api/auth/**").permitAll()
                 // endpoints réservés aux managers
