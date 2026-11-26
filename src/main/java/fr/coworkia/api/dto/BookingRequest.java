@@ -11,10 +11,8 @@ public record BookingRequest(
     Long workspaceId,
 
     @NotNull(message = "La date est obligatoire.")
-    @FutureOrPresent(message = "La date ne peut pas être dans le passé.")
     LocalDate startDate,
 
     @NotNull(message = "Le créneau est obligatoire.")
     Slot slot
-
 ) {}

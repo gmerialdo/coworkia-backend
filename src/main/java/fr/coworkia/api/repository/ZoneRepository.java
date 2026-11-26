@@ -7,5 +7,4 @@ import java.util.List;
 public interface ZoneRepository extends JpaRepository<Zone, Long> {
 
     List<Zone> findBySiteId(Long siteId);
-
 }

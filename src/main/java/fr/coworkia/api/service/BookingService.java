@@ -3,12 +3,16 @@ package fr.coworkia.api.service;
 import fr.coworkia.api.entity.*;
 import fr.coworkia.api.exception.BookingConflictException;
 import fr.coworkia.api.repository.*;
+import fr.coworkia.api.dto.WorkspaceAvailabilityResponse;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class BookingService {
@@ -38,6 +42,17 @@ public class BookingService {
         LocalDate startDate,
         Slot slot
     ) {
+        // récupération de l'utilisateur
+        User user = userRepository.findByUsername(username)
+            .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable."));
+        // vérification du site
+        UserSite userSite = userSiteRepository
+            .findByUserUsernameAndSiteId(username, siteId)
+            .orElseThrow(() ->  new AccessDeniedException("Vous n'êtes pas rattaché à ce site."));
+        // vérification du rôle
+        if (!"ROLE_USER".equals(userSite.getRole().getName())) {
+            throw new AccessDeniedException("Seuls les utilisateurs peuvent effectuer une réservation.");
+        }
         // vérification des données
         if (startDate == null || slot == null) {
             throw new IllegalArgumentException("La date et le créneau sont obligatoires.");
@@ -45,30 +60,13 @@ public class BookingService {
         if (startDate.isBefore(LocalDate.now())) {
             throw new IllegalArgumentException("La date de réservation ne peut pas être passée.");
         }
-
-        // récupération de l'utilisateur
-        User user = userRepository.findByUsername(username)
-            .orElseThrow(() -> new EntityNotFoundException("Utilisateur introuvable."));
-
-        // vérification du site
-        UserSite userSite = userSiteRepository
-            .findByUserUsernameAndSiteId(username, siteId)
-            .orElseThrow(() ->  new AccessDeniedException("Vous n'êtes pas rattaché à ce site."));
-
-        // vérification du rôle
-        if (!"ROLE_USER".equals(userSite.getRole().getName())) {
-            throw new AccessDeniedException("Seuls les utilisateurs peuvent effectuer une réservation.");
-        }
-
         // vérification de l'espace
         Workspace workspace = workspaceRepository.findById(workspaceId)
             .orElseThrow(() -> new EntityNotFoundException("Espace introuvable."));
-
         // vérification de l'appartenance de l'espace au site
         if (!workspace.getZone().getSite().getId().equals(siteId)) {
             throw new IllegalArgumentException("Cet espace n'appartient pas au site demandé.");
         }
-
         // vérification de la disponibilité
         boolean alreadyBooked =
             bookingRepository.existsByWorkspaceIdAndStartDateAndSlot(
@@ -79,7 +77,6 @@ public class BookingService {
         if (alreadyBooked) {
             throw new BookingConflictException("Cet espace est déjà réservé sur ce créneau.");
         }
-
         // création de la réservation
         Booking booking = new Booking();
         booking.setUser(user);
@@ -91,5 +88,35 @@ public class BookingService {
         } catch (DataIntegrityViolationException exception) {
             throw new BookingConflictException("Cet espace vient d'être réservé par un autre utilisateur.");
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<WorkspaceAvailabilityResponse> getAvailability(
+        Long siteId,
+        LocalDate startDate,
+        Slot slot
+    ) {
+        if (startDate == null || slot == null) {
+            throw new IllegalArgumentException("La date et le créneau sont obligatoires.");
+        }
+
+        // récupération des espaces du site
+        List<Workspace> workspaces = workspaceRepository.findByZoneSiteId(siteId);
+
+        // récupération des réservations du créneau
+        Set<Long> bookedWorkspaceIds =
+            bookingRepository.findByStartDateAndSlot(startDate, slot)
+                .stream()
+                .map(booking -> booking.getWorkspace().getId())
+                .collect(Collectors.toSet());
+
+        // réponse
+        return workspaces.stream()
+            .map(workspace -> new WorkspaceAvailabilityResponse(
+                workspace.getId(),
+                workspace.getCode(),
+                !bookedWorkspaceIds.contains(workspace.getId())
+            ))
+            .toList();
     }
 }

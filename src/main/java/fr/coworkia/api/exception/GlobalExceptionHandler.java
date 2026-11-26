@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDateTime;
 
 @RestControllerAdvice
@@ -28,9 +29,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<ApiError> handleNotFound(
-        EntityNotFoundException exception
-    ) {
+    public ResponseEntity<ApiError> handleNotFound(EntityNotFoundException exception) {
         return buildResponse(
             HttpStatus.NOT_FOUND,
             exception.getMessage()
@@ -38,9 +37,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiError> handleBadRequest(
-        IllegalArgumentException exception
-    ) {
+    public ResponseEntity<ApiError> handleBadRequest(IllegalArgumentException exception) {
         return buildResponse(
             HttpStatus.BAD_REQUEST,
             exception.getMessage()
@@ -60,6 +57,14 @@ public class GlobalExceptionHandler {
         return buildResponse(
             HttpStatus.BAD_REQUEST,
             message
+        );
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ApiError> handleAccessDenied(AccessDeniedException exception) {
+        return buildResponse(
+            HttpStatus.FORBIDDEN,
+            exception.getMessage()
         );
     }
 

@@ -23,29 +23,27 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(
-        AuthenticationConfiguration configuration
-    ) throws Exception {
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-        throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             // désactivation du CSRF pour API REST
             .csrf(AbstractHttpConfigurer::disable)
             // configuration sans session serveur
             .sessionManagement(session ->
-                session.sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS
-                )
+                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
             // erreur d'authentification - utilisateur non authentifié
             .exceptionHandling(exception -> exception
-                .authenticationEntryPoint(
-                    new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)
-                )
+                    // utilisateur non authentifié : 401
+                    .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                    // utilisateur authentifié mais sans autorisation : 403
+                    .accessDeniedHandler((request, response, accessDeniedException) -> {
+                        response.sendError(HttpStatus.FORBIDDEN.value());
+                    })
             )
             // configuration des autorisations HTTP
             .authorizeHttpRequests(auth-> auth

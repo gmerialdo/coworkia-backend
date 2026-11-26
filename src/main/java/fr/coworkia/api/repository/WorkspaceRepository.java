@@ -8,4 +8,5 @@ public interface WorkspaceRepository extends JpaRepository<Workspace, Long> {
 
     List<Workspace> findByZoneId(Long zoneId);
 
+    List<Workspace> findByZoneSiteId(Long siteId);
 }
