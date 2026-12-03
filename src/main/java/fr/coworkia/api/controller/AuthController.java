@@ -29,18 +29,18 @@ public class AuthController {
     public ResponseEntity<LoginResponse> login(
         @Valid @RequestBody LoginRequest request
     ) {
-        Authentication authentication =
-            authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                    request.username(),
-                    request.password()
-                )
-            );
-        String token = jwtService.generateToken(
-            authentication.getName()
+        Authentication authentication = authenticationManager.authenticate(
+            new UsernamePasswordAuthenticationToken(
+                request.username(),
+                request.password()
+            )
         );
-        return ResponseEntity.ok(
-            new LoginResponse(token, "Bearer")
-        );
+        String token = jwtService.generateToken(authentication.getName());
+        String role = authentication.getAuthorities()
+            .stream()
+            .findFirst()
+            .orElseThrow(() -> new IllegalStateException("Aucun rôle attribué"))
+            .getAuthority();
+        return ResponseEntity.ok(new LoginResponse(token, "Bearer", role));
     }
 }

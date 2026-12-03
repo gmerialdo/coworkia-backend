@@ -3,7 +3,9 @@ package fr.coworkia.api.config;
 import fr.coworkia.api.security.JwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -12,6 +14,10 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.util.List;
 
 @Configuration
 public class SecurityConfig {
@@ -30,6 +36,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+            // activation du CORS
+            .cors(Customizer.withDefaults())
             // désactivation du CSRF pour API REST
             .csrf(AbstractHttpConfigurer::disable)
             // configuration sans session serveur
@@ -47,7 +55,9 @@ public class SecurityConfig {
             )
             // configuration des autorisations HTTP
             .authorizeHttpRequests(auth-> auth
-                // endpoints accessibles sans authentification
+                // autoriser les requêtes CORS
+                .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                // endpoint d'authentification accessible
                 .requestMatchers("/api/auth/**").permitAll()
                 // endpoints réservés aux managers
                 .requestMatchers("/api/manager/**").hasRole("MANAGER")
@@ -64,4 +74,22 @@ public class SecurityConfig {
             );
         return http.build();
     }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        // origine autorisée : application Angular
+        configuration.setAllowedOrigins(List.of("http://localhost:4200"));
+        // méthodes HTTP autorisées
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        // headers autorisés
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        // JWT transmis dans le header, pas par cookie
+        configuration.setAllowCredentials(false);
+        configuration.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
+    }
+
 }
