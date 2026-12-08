@@ -4,6 +4,8 @@ import fr.coworkia.api.entity.*;
 import fr.coworkia.api.exception.BookingConflictException;
 import fr.coworkia.api.repository.*;
 import fr.coworkia.api.dto.WorkspaceAvailabilityResponse;
+import fr.coworkia.api.dto.BookingResponse;
+import fr.coworkia.api.dto.MyBookingResponse;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
@@ -114,9 +116,41 @@ public class BookingService {
         return workspaces.stream()
             .map(workspace -> new WorkspaceAvailabilityResponse(
                 workspace.getId(),
+                workspace.getZone().getId(),
                 workspace.getCode(),
                 !bookedWorkspaceIds.contains(workspace.getId())
             ))
             .toList();
     }
+
+    @Transactional(readOnly = true)
+    public List<MyBookingResponse> getMyBookings(String username) {
+        return bookingRepository
+            .findByUserUsernameOrderByStartDateDescSlotAsc(username)
+            .stream()
+            .map(booking -> new MyBookingResponse(
+                booking.getId(),
+                booking.getWorkspace().getZone().getSite().getName(),
+                booking.getWorkspace().getZone().getName(),
+                booking.getWorkspace().getCode(),
+                booking.getStartDate(),
+                booking.getSlot(),
+                booking.getCreatedAt()
+            ))
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getAllBookings() {
+        return bookingRepository.findAll()
+            .stream()
+            .map(booking -> new BookingResponse(
+                booking.getId(),
+                booking.getWorkspace().getCode(),
+                booking.getStartDate(),
+                booking.getSlot()
+            ))
+            .toList();
+    }
+
 }

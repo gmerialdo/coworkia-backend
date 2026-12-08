@@ -21,6 +21,8 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByUserId(Long userId);
 
+    List<Booking> findByUserUsernameOrderByStartDateDescSlotAsc(String username);
+
     List<Booking> findByStartDateGreaterThanEqual(LocalDate date);
 
     List<Booking> findByStartDateLessThanEqual(LocalDate date);

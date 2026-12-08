@@ -50,7 +50,7 @@ public class SecurityConfig {
                     .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
                     // utilisateur authentifié mais sans autorisation : 403
                     .accessDeniedHandler((request, response, accessDeniedException) -> {
-                        response.sendError(HttpStatus.FORBIDDEN.value());
+                        response.setStatus(HttpStatus.FORBIDDEN.value());
                     })
             )
             // configuration des autorisations HTTP
@@ -61,9 +61,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 // endpoints réservés aux managers
                 .requestMatchers("/api/manager/**").hasRole("MANAGER")
-                // endpoints accessibles aux utilisateurs et managers
-                .requestMatchers("/api/user/**")
-                .hasAnyRole("USER", "MANAGER")
+                // endpoints réservés aux utilisateurs
+                .requestMatchers("/api/bookings/my-bookings").hasRole("USER")
                 // tout le reste avec authentification
                 .anyRequest().authenticated()
             )
