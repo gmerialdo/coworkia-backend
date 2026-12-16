@@ -122,6 +122,9 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<MyBookingResponse> getMyBookings(String username, Long siteId) {
+        if (!userSiteRepository.existsByUserUsernameAndSiteId(username, siteId)) {
+            throw new AccessDeniedException("Vous n'êtes pas rattaché à ce site.");
+        }
         return bookingRepository
             .findByUserUsernameAndWorkspaceZoneSiteIdOrderByStartDateDescSlotAsc(
                 username,

@@ -2,7 +2,6 @@ package fr.coworkia.api.service;
 
 import fr.coworkia.api.entity.Zone;
 import fr.coworkia.api.entity.Workspace;
-import fr.coworkia.api.repository.SiteRepository;
 import fr.coworkia.api.repository.ZoneRepository;
 import fr.coworkia.api.repository.WorkspaceRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -14,35 +13,33 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class WorkspaceService {
 
-    private final SiteRepository siteRepository;
+    private final SiteService siteService;
     private final ZoneRepository zoneRepository;
     private final WorkspaceRepository workspaceRepository;
 
     public WorkspaceService(
-        SiteRepository siteRepository,
+        SiteService siteService,
         ZoneRepository zoneRepository,
         WorkspaceRepository workspaceRepository
     ) {
-        this.siteRepository = siteRepository;
+        this.siteService = siteService;
         this.zoneRepository = zoneRepository;
         this.workspaceRepository = workspaceRepository;
     }
 
+    // récupération des zones après vérification des droits
     public List<Zone> getZonesBySiteId(Long siteId) {
-        if (!siteRepository.existsById(siteId)) {
-            throw new EntityNotFoundException(
-                "Site introuvable : " + siteId
-            );
-        }
+        siteService.getSiteById(siteId);
         return zoneRepository.findBySiteId(siteId);
     }
 
+    // récupération des espaces après vérification des droits
     public List<Workspace> getWorkspacesByZoneId(Long zoneId) {
-        if (!zoneRepository.existsById(zoneId)) {
-            throw new EntityNotFoundException(
-                "Zone introuvable : " + zoneId
-            );
-        }
+        Zone zone = zoneRepository.findById(zoneId)
+            .orElseThrow(() -> new EntityNotFoundException("Zone introuvable : " + zoneId));
+        // vérifie que l'utilisateur a accès au site de cette zone
+        Long siteId = zone.getSite().getId();
+        siteService.getSiteById(siteId);
         return workspaceRepository.findByZoneId(zoneId);
     }
 }

@@ -20,16 +20,13 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final UserSiteRepository userSiteRepository;
-    private final Long siteId;
 
     public CustomUserDetailsService(
         UserRepository userRepository,
-        UserSiteRepository userSiteRepository,
-        @Value("${coworkia.site-id}") Long siteId
+        UserSiteRepository userSiteRepository
     ) {
         this.userRepository = userRepository;
         this.userSiteRepository = userSiteRepository;
-        this.siteId = siteId;
     }
 
     @Override
@@ -41,17 +38,20 @@ public class CustomUserDetailsService implements UserDetailsService {
                     "Utilisateur introuvable : " + username
                 )
             );
-        UserSite userSite = userSiteRepository
-            .findByUserUsernameAndSiteId(username, siteId)
-            .orElseThrow(() ->
-                new UsernameNotFoundException(
-                    "Utilisateur non associé au site"
-                )
-            );
-        String roleName = userSite.getRole().getName();
-        SimpleGrantedAuthority authority =
-            new SimpleGrantedAuthority(roleName);
-        // construction de UserDetails avec username, password, authority (rôle sur le site)
+        // récupération de toutes les associations utilisateur / sites
+        List<UserSite> userSites = userSiteRepository.findAllByUserUsername(username);
+        if (userSites.isEmpty()) {
+            throw new UsernameNotFoundException("Utilisateur non associé à un site");
+        }
+        // récupération du rôle unique de l'utilisateur
+        String roleName = userSites.get(0).getRole().getName();
+        // vérification de la cohérence des rôles
+        boolean inconsistentRoles = userSites.stream()
+            .anyMatch(userSite -> !roleName.equals(userSite.getRole().getName()));
+        if (inconsistentRoles) {
+            throw new IllegalStateException("L'utilisateur possède plusieurs rôles différents : " + username);
+        }
+        SimpleGrantedAuthority authority = new SimpleGrantedAuthority(roleName);
         return new org.springframework.security.core.userdetails.User(
             user.getUsername(),
             user.getPasswordHash(),
