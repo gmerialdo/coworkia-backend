@@ -19,11 +19,9 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         Slot slot
     );
 
-    List<Booking> findByUserId(Long userId);
-
-    List<Booking> findByUserUsernameOrderByStartDateDescSlotAsc(String username);
-
-    List<Booking> findByStartDateGreaterThanEqual(LocalDate date);
-
-    List<Booking> findByStartDateLessThanEqual(LocalDate date);
+    // récupère les réservations d'un utilisateur pour un site, triées par date décroissante puis par créneau croissant.
+    List<Booking> findByUserUsernameAndWorkspaceZoneSiteIdOrderByStartDateDescSlotAsc(
+        String username,
+        Long siteId
+    );
 }

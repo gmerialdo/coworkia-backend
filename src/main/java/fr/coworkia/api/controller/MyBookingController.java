@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/bookings")
+@RequestMapping("/api/sites/{siteId}/bookings")
 public class MyBookingController {
 
     private final BookingService bookingService;
@@ -15,9 +15,10 @@ public class MyBookingController {
     public MyBookingController(BookingService bookingService) {this.bookingService = bookingService;}
 
     @GetMapping("/my-bookings")
-    public List<MyBookingResponse> getMyBookings(Authentication authentication) {
-        System.out.println("Authentication : " + authentication);
-        System.out.println("Principal : " + authentication.getName());
-        return bookingService.getMyBookings(authentication.getName());
+    public List<MyBookingResponse> getMyBookings(@PathVariable Long siteId, Authentication authentication) {
+        return bookingService.getMyBookings(
+            authentication.getName(),
+            siteId
+        );
     }
 }

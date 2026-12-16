@@ -101,17 +101,14 @@ public class BookingService {
         if (startDate == null || slot == null) {
             throw new IllegalArgumentException("La date et le créneau sont obligatoires.");
         }
-
         // récupération des espaces du site
         List<Workspace> workspaces = workspaceRepository.findByZoneSiteId(siteId);
-
         // récupération des réservations du créneau
         Set<Long> bookedWorkspaceIds =
             bookingRepository.findByStartDateAndSlot(startDate, slot)
                 .stream()
                 .map(booking -> booking.getWorkspace().getId())
                 .collect(Collectors.toSet());
-
         // réponse
         return workspaces.stream()
             .map(workspace -> new WorkspaceAvailabilityResponse(
@@ -124,9 +121,12 @@ public class BookingService {
     }
 
     @Transactional(readOnly = true)
-    public List<MyBookingResponse> getMyBookings(String username) {
+    public List<MyBookingResponse> getMyBookings(String username, Long siteId) {
         return bookingRepository
-            .findByUserUsernameOrderByStartDateDescSlotAsc(username)
+            .findByUserUsernameAndWorkspaceZoneSiteIdOrderByStartDateDescSlotAsc(
+                username,
+                siteId
+            )
             .stream()
             .map(booking -> new MyBookingResponse(
                 booking.getId(),

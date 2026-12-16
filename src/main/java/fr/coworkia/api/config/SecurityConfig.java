@@ -41,9 +41,7 @@ public class SecurityConfig {
             // désactivation du CSRF pour API REST
             .csrf(AbstractHttpConfigurer::disable)
             // configuration sans session serveur
-            .sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-            )
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             // erreur d'authentification - utilisateur non authentifié
             .exceptionHandling(exception -> exception
                     // utilisateur non authentifié : 401
@@ -62,7 +60,8 @@ public class SecurityConfig {
                 // endpoints réservés aux managers
                 .requestMatchers("/api/manager/**").hasRole("MANAGER")
                 // endpoints réservés aux utilisateurs
-                .requestMatchers("/api/bookings/my-bookings").hasRole("USER")
+                .requestMatchers(HttpMethod.POST, "/api/sites/*/bookings").hasRole("USER")
+                .requestMatchers(HttpMethod.GET, "/api/sites/*/bookings/my-bookings").hasRole("USER")
                 // tout le reste avec authentification
                 .anyRequest().authenticated()
             )
