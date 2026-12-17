@@ -24,4 +24,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         String username,
         Long siteId
     );
+
+    // récupère toutes les réservations d'un site, triées par date croissante puis par créneau.
+    List<Booking> findByWorkspaceZoneSiteIdOrderByStartDateAscSlotAsc(
+        Long siteId
+    );
+
 }

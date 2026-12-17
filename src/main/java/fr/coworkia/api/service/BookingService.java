@@ -6,6 +6,7 @@ import fr.coworkia.api.repository.*;
 import fr.coworkia.api.dto.WorkspaceAvailabilityResponse;
 import fr.coworkia.api.dto.BookingResponse;
 import fr.coworkia.api.dto.MyBookingResponse;
+import fr.coworkia.api.dto.ManagerBookingResponse;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.AccessDeniedException;
@@ -156,4 +157,33 @@ public class BookingService {
             .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<ManagerBookingResponse> getManagerBookings(
+        String username,
+        Long siteId
+    ) {
+        // vérification du rattachement au site et récupération du rôle
+        UserSite userSite = userSiteRepository
+            .findByUserUsernameAndSiteId(username, siteId)
+            .orElseThrow(() -> new AccessDeniedException("Vous n'êtes pas rattaché à ce site."));
+        // vérification du rôle Manager
+        if (!"ROLE_MANAGER".equals(userSite.getRole().getName())) {
+            throw new AccessDeniedException("Seuls les managers peuvent consulter toutes les réservations.");
+        }
+        // récupération des réservations du site
+        return bookingRepository
+            .findByWorkspaceZoneSiteIdOrderByStartDateAscSlotAsc(siteId)
+            .stream()
+            .map(booking -> new ManagerBookingResponse(
+                booking.getId(),
+                booking.getUser().getUsername(),
+                booking.getUser().getFirstName(),
+                booking.getUser().getLastName(),
+                booking.getWorkspace().getZone().getName(),
+                booking.getWorkspace().getCode(),
+                booking.getStartDate(),
+                booking.getSlot()
+            ))
+            .toList();
+    }
 }

@@ -52,17 +52,18 @@ public class SecurityConfig {
                     })
             )
             // configuration des autorisations HTTP
-            .authorizeHttpRequests(auth-> auth
-                // autoriser les requêtes CORS
+            .authorizeHttpRequests(auth -> auth
+                // Requêtes CORS
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                // endpoint d'authentification accessible
+                // Authentification
                 .requestMatchers("/api/auth/**").permitAll()
-                // endpoints réservés aux managers
-                .requestMatchers("/api/manager/**").hasRole("MANAGER")
-                // endpoints réservés aux utilisateurs
+                // Gestion des réservations
                 .requestMatchers(HttpMethod.POST, "/api/sites/*/bookings").hasRole("USER")
                 .requestMatchers(HttpMethod.GET, "/api/sites/*/bookings/my-bookings").hasRole("USER")
-                // tout le reste avec authentification
+                .requestMatchers(HttpMethod.GET, "/api/sites/*/bookings").hasRole("MANAGER")
+                // Administration
+                .requestMatchers("/api/manager/**").hasRole("MANAGER")
+                // Toutes les autres requêtes nécessitent une authentification
                 .anyRequest().authenticated()
             )
             // ajout du filtre JWT
