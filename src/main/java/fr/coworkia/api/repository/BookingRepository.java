@@ -30,4 +30,18 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         Long siteId
     );
 
+    // compte les réservations d'un site pour une date et un créneau précis
+    long countByWorkspaceZoneSiteIdAndStartDateAndSlot(
+        Long siteId,
+        LocalDate startDate,
+        Slot slot
+    );
+
+    //compte les réservations sur une période donnée
+    long countByWorkspaceZoneSiteIdAndStartDateBetween(
+        Long siteId,
+        LocalDate startDate,
+        LocalDate endDate
+    );
+
 }
